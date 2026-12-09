@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import type { Route, Game, SavedScore } from '@/lib/types'
 
 const MOCK_TICKS = [
@@ -61,9 +61,21 @@ function formatRelative(at: number): string {
   return `hace ${Math.floor(mins / 60)}h`
 }
 
-function readActivityData() {
+function subscribeScores(onChange: () => void) {
+  window.addEventListener('storage', onChange)
+  return () => window.removeEventListener('storage', onChange)
+}
+
+function readScoresRaw() {
   try {
-    const raw = localStorage.getItem('av_scores')
+    return localStorage.getItem('av_scores')
+  } catch {
+    return null
+  }
+}
+
+function readActivityData(raw: string | null) {
+  try {
     if (!raw) return { ticks: MOCK_TICKS, top: MOCK_TOP }
 
     const scores: SavedScore[] = JSON.parse(raw)
@@ -293,7 +305,10 @@ interface HomeScreenProps {
 
 export default function HomeScreen({ games, navigate }: HomeScreenProps) {
   useReveal()
-  const { ticks, top } = readActivityData()
+  // En SSR e hidratación el snapshot es null (mock); después React re-renderiza con
+  // el valor real de localStorage, así servidor y cliente hidratan el mismo HTML.
+  const raw = useSyncExternalStore(subscribeScores, readScoresRaw, () => null)
+  const { ticks, top } = useMemo(() => readActivityData(raw), [raw])
 
   return (
     <div className="home fade-in">
