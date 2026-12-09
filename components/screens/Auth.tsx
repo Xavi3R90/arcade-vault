@@ -3,8 +3,15 @@
 import { useState } from 'react'
 import type { Route } from '@/lib/types'
 import { createClient } from '@/lib/supabase/client'
-import { authErrorMessage, MSG, PASSWORD_MIN, USERNAME_PATTERN } from '@/lib/authErrors'
+import {
+  authErrorMessage,
+  MSG,
+  PASSWORD_MIN,
+  USERNAME_PATTERN,
+  validatePassword,
+} from '@/lib/authErrors'
 import { refreshProfile, signOut } from '@/lib/authStore'
+import PasswordRequirements from '@/components/PasswordRequirements'
 
 export type AuthMode = 'in' | 'up' | 'check-email' | 'forgot' | 'reset' | 'username'
 
@@ -63,8 +70,9 @@ export default function Auth({
       setError(MSG.usernameInvalid)
       return
     }
-    if (pass.length < PASSWORD_MIN) {
-      setError(MSG.passwordShort)
+    const passError = validatePassword(pass)
+    if (passError) {
+      setError(passError)
       return
     }
     const supabase = createClient()
@@ -107,8 +115,9 @@ export default function Auth({
 
   // Llega con la sesión de recuperación que abrió /auth/callback?next=recovery.
   const saveNewPassword = async () => {
-    if (pass.length < PASSWORD_MIN) {
-      setError(MSG.passwordShort)
+    const passError = validatePassword(pass)
+    if (passError) {
+      setError(passError)
       return
     }
     if (pass !== pass2) {
@@ -303,8 +312,9 @@ export default function Auth({
                     autoComplete="new-password"
                     required
                     minLength={PASSWORD_MIN}
+                    aria-describedby="auth-new-pass-reqs"
                   />
-                  <div className="auth-hint">Mínimo {PASSWORD_MIN} caracteres</div>
+                  <PasswordRequirements id="auth-new-pass-reqs" password={pass} />
                 </div>
                 <div className="field">
                   <label htmlFor="auth-new-pass2">Repite la contraseña</label>
@@ -417,7 +427,9 @@ export default function Auth({
               autoComplete={isUp ? 'new-password' : 'current-password'}
               required
               minLength={isUp ? PASSWORD_MIN : undefined}
+              aria-describedby={isUp ? 'auth-pass-reqs' : undefined}
             />
+            {isUp && <PasswordRequirements id="auth-pass-reqs" password={pass} />}
           </div>
           <button
             className="btn lg"

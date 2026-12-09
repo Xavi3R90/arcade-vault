@@ -44,9 +44,11 @@ app/
   globals.css           # Theme Tailwind v4 + covers CSS por juego (.cover-<slug>) + layout móvil (.game-mobile)
   api/contact/route.ts  # POST → Resend (requiere RESEND_API_KEY y CONTACT_TO_EMAIL)
   auth/callback/route.ts # Canjea el código de Supabase (email/OAuth) y redirige a /?auth=confirmed|recovery|oauth|error — SPEC 12
-middleware.ts           # Refresco de sesión Supabase (createServerClient + auth.getUser)
+proxy.ts                # Proxy Next 16 (antes middleware.ts): guarda de /api/contact + refresco de sesión Supabase — SPEC 13
+next.config.ts          # allowedDevOrigins + headers de seguridad — SPEC 13
 components/
   Nav.tsx, GameCard.tsx
+  PasswordRequirements.tsx # Checklist en vivo de requisitos de contraseña — SPEC 13
   TouchControls.tsx     # Gamepad virtual (cruceta + A/B) para móvil — SPEC 10
   screens/              # Una pantalla por ruta: HomeScreen, Library, GameDetail,
                         # GamePlayer, Auth (login/registro/recuperar/elige nombre),
@@ -61,17 +63,18 @@ lib/
   touch.ts              # TouchGameId, TOUCH_MAPPINGS (botón → tecla), dispatchKey
   useTouchMobile.ts     # useIsTouchMobile / useIsLandscape (media queries)
   authStore.ts          # Sesión Supabase + perfil (loading | guest | needs-username | authed) vía useSyncExternalStore — SPEC 12
-  authErrors.ts         # Errores de Supabase Auth traducidos al español + validación de username/contraseña
+  authErrors.ts         # Errores de Supabase Auth traducidos al español + validación de username/contraseña (PASSWORD_RULES/PATTERN)
   supabase/client.ts    # createBrowserClient — uso cliente
   supabase/server.ts    # createServerClient — uso Server Components / Route Handlers
 scripts/perf/fps.mjs    # Medidor de FPS (npm run perf)
-specs/                  # Specs 01–12 (MVP UI, Home, About, Supabase, juegos, móvil, rendimiento, auth)
+specs/                  # Specs 01–13 (MVP UI, Home, About, Supabase, juegos, móvil, rendimiento, auth, seguridad)
   game-jam/<slug>/      # Specs generados por el agente game-jam (frogger, puas-express)
 references/
   implemented-games.md     # Catálogo de juegos jugables
   game-with-themes.md      # Registro de skins por juego (skin-designer)
   game-mobile-support.md   # Registro de soporte móvil (mobile-porter)
   performance-findings.md  # Mediciones FPS y hallazgos (game-performance-booster)
+  security/security-checklist.md # Checklist de seguridad (SPEC 13)
   game-suggestions-todo.md # To Do de juegos sugeridos (game-planner)
   started-games/           # Juegos originales en HTML/JS para portar
   templates/, source-assets/ # Plantillas UI originales y assets
@@ -100,6 +103,18 @@ El shell en `app/page.tsx` **no usa file-based routing** para las sub-pantallas:
 - Auth (SPEC 12): email + contraseña con confirmación, Google y GitHub. El trigger `on_auth_user_created` crea el perfil.
 - RLS activa en las tres tablas: lectura pública; `scores` solo admite insert autenticado con `user_id = auth.uid()`; `profiles` solo update de la fila propia; `games` sin escritura desde cliente.
 - Scores se guardan vía `createClient().from('scores').insert(...)` desde `handleSaveScore` en `app/page.tsx`, solo si hay usuario. El trigger `scores_set_player_name` fija `player_name` desde el perfil, y `profiles_propagate_username` lo actualiza si el jugador cambia de nombre.
+
+## Seguridad
+
+Aplicada en SPEC 13; estado en `references/security/security-checklist.md`.
+
+- **Headers** (`next.config.ts`, todas las rutas): `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Strict-Transport-Security: max-age=63072000; includeSubDomains` (sin `preload`). Sin CSP todavía (spec propio).
+- **Proxy** (`proxy.ts`, convención de Next 16; no puede coexistir con `middleware.ts`): `/api/contact` solo acepta `POST` con `Origin` del propio host (`x-forwarded-host` ?? `host`) → 405/403; después refresca la sesión de Supabase.
+- **Contraseña**: mínimo 8 con minúsculas, mayúsculas, dígitos y símbolos. Cliente: `PASSWORD_RULES`, `PASSWORD_PATTERN` y `validatePassword()` en `lib/authErrors.ts` + `<PasswordRequirements>` (checklist en vivo) **solo** en Crear cuenta, Nueva contraseña y MI CUENTA; el login no valida complejidad. Servidor: panel de Supabase. El set de símbolos (`PASSWORD_SYMBOLS`) es exactamente el de Supabase; `weak_password` se traduce según `reasons` (`characters` → `passwordWeak`, resto → `passwordShort`).
+- **Panel de Supabase Auth** (manual, sin Management API): Email → Minimum password length = 8, Password Requirements = "Lowercase, uppercase letters, digits and symbols"; Rate Limits → sign-ups and sign-ins = 10 por IP / 5 min.
+- **Base de datos**: `EXECUTE` sobre `public.rls_auto_enable()` revocado a `public`, `anon` y `authenticated` (migración `015_revoke_rls_auto_enable_execute`); el event trigger `ensure_rls` sigue activando RLS en tablas nuevas de `public`.
+- **Pendiente**: leaked password protection (requiere plan Pro; el proyecto está en Free) — es el único warning esperado de `get_advisors` (security).
+- Ojo con `prettier-plugin-tailwindcss`: recorta espacios dentro de template literals en `className` (`` `a${x ? ' b' : ''}` `` → `ab`). Construir clases condicionales con array + `join(' ')`.
 
 ## Env vars
 
