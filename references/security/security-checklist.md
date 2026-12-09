@@ -2,12 +2,12 @@
 
 Aplicado en SPEC 13 (`specs/13-security-hardening.md`).
 
-- [x] RLS: Row Level Security habilitado en `games`, `scores` y `profiles` (verificado con la anon key: lectura pública, sin escritura anónima).
+- [x] RLS: Row Level Security habilitado en `games`, `scores` y `profiles` (verificado con la anon key: lectura pública, sin escritura anónima). _2026-12-09 (security-guardian): re-verificado; 5 políticas según SPEC 12, 10 pruebas con la anon key OK._
 - [x] Minimum password length — mínimo 8 caracteres (panel de Supabase Auth + `PASSWORD_MIN` en `lib/authErrors.ts`).
 - [x] Complejidad de contraseña (minúsculas, mayúsculas, dígitos y símbolos) — panel "Password Requirements" + `PASSWORD_PATTERN` / `validatePassword()` en `lib/authErrors.ts`.
 - [ ] Leaked password protection — **Bloqueado: requiere plan Pro de Supabase (proyecto en Free).**
-- [ ] Max signup rate — limitar signups por IP (anti-bot): objetivo **10 por IP cada 5 minutos**. **Pendiente:** temporalmente en 30 durante las pruebas; marcar cuando el panel vuelva a 10.
-- [x] Headers de seguridad en Next.js (`next.config.ts`).
+- [ ] Max signup rate — limitar signups por IP (anti-bot): objetivo **10 por IP cada 5 minutos**. **Pendiente:** temporalmente en 30 durante las pruebas; marcar cuando el panel vuelva a 10. _2026-12-09: sigue sin confirmar (SEC-005)._
+- [x] Headers de seguridad en Next.js (`next.config.ts`). _2026-12-09: los 5 headers verificados con `curl -I` en `/` y `/auth/callback`._
 
 ```ts
 const securityHeaders = [
@@ -32,3 +32,5 @@ headers: async () => [{ source: '/(.*)', headers: securityHeaders }]
 - Content-Security-Policy.
 - Rate limiting propio y escape de HTML en `app/api/contact/route.ts`.
 - Captcha en registro.
+
+_2026-12-09 (security-guardian): auditoría completa; hallazgos abiertos en `security-findings.md` (SEC-001 a SEC-011)._

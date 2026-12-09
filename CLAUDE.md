@@ -75,6 +75,7 @@ references/
   game-mobile-support.md   # Registro de soporte móvil (mobile-porter)
   performance-findings.md  # Mediciones FPS y hallazgos (game-performance-booster)
   security/security-checklist.md # Checklist de seguridad (SPEC 13)
+  security/security-findings.md  # Hallazgos de seguridad (security-guardian)
   game-suggestions-todo.md # To Do de juegos sugeridos (game-planner)
   started-games/           # Juegos originales en HTML/JS para portar
   templates/, source-assets/ # Plantillas UI originales y assets
@@ -171,13 +172,14 @@ Antes de escribir código Next.js, leer `node_modules/next/dist/docs/` para la A
 
 Definidos en `.claude/agents/`. Para detalles (flujo, reglas, herramientas) leer el archivo de cada uno. Los agentes por juego actúan sobre **un único juego** por ejecución.
 
-| Agente                     | Qué hace                                                                                            | Definición                                   |
-| -------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `game-planner`             | Propone qué juego añadir; recuerda sus sugerencias y mantiene `references/game-suggestions-todo.md` | `.claude/agents/game-planner.md`             |
-| `game-jam`                 | Inventa un juego original a partir de un tema y escribe 3 specs en `specs/game-jam/<slug>/`         | `.claude/agents/game-jam.md`                 |
-| `skin-designer`            | Aplica los skins Clásico/Neón/Retro y actualiza `references/game-with-themes.md`                    | `.claude/agents/skin-designer.md`            |
-| `mobile-porter`            | Porta el juego al layout móvil de SPEC 10 y actualiza `references/game-mobile-support.md`           | `.claude/agents/mobile-porter.md`            |
-| `game-performance-booster` | Optimiza FPS según SPEC 11 sin cambiar el aspecto y actualiza `references/performance-findings.md`  | `.claude/agents/game-performance-booster.md` |
+| Agente                     | Qué hace                                                                                                               | Definición                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `game-planner`             | Propone qué juego añadir; recuerda sus sugerencias y mantiene `references/game-suggestions-todo.md`                    | `.claude/agents/game-planner.md`             |
+| `game-jam`                 | Inventa un juego original a partir de un tema y escribe 3 specs en `specs/game-jam/<slug>/`                            | `.claude/agents/game-jam.md`                 |
+| `skin-designer`            | Aplica los skins Clásico/Neón/Retro y actualiza `references/game-with-themes.md`                                       | `.claude/agents/skin-designer.md`            |
+| `mobile-porter`            | Porta el juego al layout móvil de SPEC 10 y actualiza `references/game-mobile-support.md`                              | `.claude/agents/mobile-porter.md`            |
+| `game-performance-booster` | Optimiza FPS según SPEC 11 sin cambiar el aspecto y actualiza `references/performance-findings.md`                     | `.claude/agents/game-performance-booster.md` |
+| `security-guardian`        | Audita la seguridad de la BD Supabase y de la app (solo lectura) y mantiene `references/security/security-findings.md` | `.claude/agents/security-guardian.md`        |
 
 ## Revisar juegos implementados
 
