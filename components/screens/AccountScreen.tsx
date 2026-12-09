@@ -3,8 +3,15 @@
 import { useState } from 'react'
 import type { Route, User } from '@/lib/types'
 import { createClient } from '@/lib/supabase/client'
-import { authErrorMessage, MSG, PASSWORD_MIN, USERNAME_PATTERN } from '@/lib/authErrors'
+import {
+  authErrorMessage,
+  MSG,
+  PASSWORD_MIN,
+  USERNAME_PATTERN,
+  validatePassword,
+} from '@/lib/authErrors'
 import { refreshProfile } from '@/lib/authStore'
+import PasswordRequirements from '@/components/PasswordRequirements'
 
 interface AccountScreenProps {
   navigate: (r: Route) => void
@@ -87,8 +94,9 @@ export default function AccountScreen({ navigate, user }: AccountScreenProps) {
     e.preventDefault()
     if (passBusy) return
     setPassStatus(null)
-    if (pass.length < PASSWORD_MIN) {
-      setPassStatus({ kind: 'error', text: MSG.passwordShort })
+    const passError = validatePassword(pass)
+    if (passError) {
+      setPassStatus({ kind: 'error', text: passError })
       return
     }
     if (pass !== pass2) {
@@ -161,8 +169,9 @@ export default function AccountScreen({ navigate, user }: AccountScreenProps) {
                   autoComplete="new-password"
                   required
                   minLength={PASSWORD_MIN}
+                  aria-describedby="account-pass-reqs"
                 />
-                <div className="auth-hint">Mínimo {PASSWORD_MIN} caracteres</div>
+                <PasswordRequirements id="account-pass-reqs" password={pass} />
               </div>
               <div className="field">
                 <label htmlFor="account-pass2">Repite la contraseña</label>

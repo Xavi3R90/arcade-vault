@@ -1,0 +1,1 @@
+- [False positives](false_positives.md) — default grants, trigger-blocked anon insert, legacy null user_id, tracked settings files without secrets
